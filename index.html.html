@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VoiceArena — Every TTS Model Has a Failure Fingerprint</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,700;1,400;1,500&family=DM+Sans:wght@300;400;500;700&family=DM+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f4f3f0;
+    --surface: #ffffff;
+    --border: rgba(30,30,80,0.12);
+    --navy: #1e2a6e;
+    --navy-dim: rgba(30,42,110,0.08);
+    --purple: #6c47c9;
+    --text: #2c2c3a;
+    --muted: #7a7a96;
+    --bright: #1a1a2e;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 400;
+    line-height: 1.75;
+    font-size: 17px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1rem 3rem;
+    background: rgba(255,255,255,0.95);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 1px 12px rgba(30,42,110,0.06);
+  }
+  .nav-brand {
+    display: flex; align-items: center; gap: 10px; text-decoration: none;
+  }
+  .nav-shield {
+    width: 28px; height: 28px;
+    background: var(--navy);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; color: #fff; font-weight: 700;
+  }
+  .nav-logo {
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 700; font-size: 17px;
+    color: var(--navy);
+  }
+  .nav-logo span { color: var(--purple); font-weight: 400; }
+  .nav-tagline {
+    font-size: 13px; color: var(--muted);
+    border-left: 1px solid var(--border);
+    padding-left: 1rem; margin-left: 0.5rem;
+  }
+  .nav-links { display: flex; gap: 0.5rem; align-items: center; }
+  .nav-links a {
+    font-size: 14px; font-weight: 500;
+    color: var(--text); text-decoration: none;
+    padding: 0.45rem 1.1rem;
+    border-radius: 6px;
+    transition: background 0.15s, color 0.15s;
+  }
+  .nav-links a:hover { background: var(--navy-dim); color: var(--navy); }
+  .nav-links a.active {
+    background: var(--navy); color: #fff; border-radius: 6px;
+  }
+
+  /* HERO */
+  .hero {
+    padding: 8rem 3rem 4rem;
+    max-width: 860px; margin: 0 auto;
+    border-bottom: 1px solid var(--border);
+  }
+  .tag {
+    display: inline-block;
+    font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--purple); font-weight: 600;
+    background: rgba(108,71,201,0.1);
+    padding: 4px 12px; border-radius: 20px;
+    margin-bottom: 1.75rem;
+  }
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.1rem, 5vw, 3.3rem);
+    font-weight: 700; line-height: 1.18;
+    color: var(--bright);
+    margin-bottom: 1.75rem;
+    letter-spacing: -0.01em;
+  }
+  .hero h1 em { font-style: italic; color: var(--purple); }
+  .byline {
+    font-size: 13px; color: var(--muted); letter-spacing: 0.04em;
+    display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap;
+  }
+  .byline-dot { opacity: 0.3; }
+
+  /* STATS BAR */
+  .stats-bar {
+    max-width: 860px; margin: 0 auto;
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    background: var(--surface);
+    border: 1px solid var(--border); border-top: none;
+  }
+  .stat { padding: 1.75rem; border-right: 1px solid var(--border); }
+  .stat:last-child { border-right: none; }
+  .stat-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem; font-weight: 700;
+    color: var(--navy); line-height: 1; margin-bottom: 0.4rem;
+  }
+  .stat-label { font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+
+  /* BODY */
+  .content { max-width: 860px; margin: 0 auto; padding: 4rem 3rem 6rem; }
+
+  .lead {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.3rem; font-weight: 400; line-height: 1.65;
+    color: var(--bright);
+    margin-bottom: 3rem; padding-bottom: 3rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  p { margin-bottom: 1.5rem; }
+
+  h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.85rem; font-weight: 700;
+    color: var(--bright);
+    margin: 4rem 0 1.25rem; line-height: 1.25;
+  }
+
+  h3 {
+    font-size: 11px; font-weight: 700;
+    letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--purple);
+    margin: 3rem 0 0.75rem;
+  }
+
+  /* FINGERPRINT CARDS */
+  .fingerprint {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--navy);
+    padding: 2rem 2.25rem;
+    margin: 2.5rem 0;
+    border-radius: 0 0 8px 8px;
+  }
+  .fingerprint-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.25rem; font-weight: 700;
+    color: var(--bright); margin-bottom: 0.4rem;
+  }
+  .fingerprint-tag {
+    font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--purple); font-weight: 600;
+    margin-bottom: 1.25rem; display: block;
+    background: rgba(108,71,201,0.08);
+    display: inline-block; padding: 3px 10px; border-radius: 20px;
+    margin-bottom: 1rem;
+  }
+
+  /* PULL QUOTES */
+  blockquote {
+    margin: 1.5rem 0;
+    padding: 1.25rem 1.75rem;
+    background: rgba(30,42,110,0.05);
+    border-left: 3px solid var(--navy);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px; line-height: 1.7;
+    color: var(--text);
+    border-radius: 0 6px 6px 0;
+  }
+  blockquote cite {
+    display: block; margin-top: 0.6rem;
+    font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--purple); font-style: normal;
+  }
+
+  /* INSIGHT BOXES */
+  .insight {
+    display: flex; gap: 1.25rem; align-items: flex-start;
+    padding: 1.5rem 0; border-top: 1px solid var(--border);
+  }
+  .insight:last-child { border-bottom: 1px solid var(--border); }
+  .insight-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.8rem; font-weight: 700;
+    color: rgba(30,42,110,0.12);
+    line-height: 1; flex-shrink: 0; width: 3rem;
+  }
+  .insight-body h4 {
+    font-size: 14px; font-weight: 700; color: var(--bright);
+    margin-bottom: 0.4rem;
+  }
+  .insight-body p { margin-bottom: 0; font-size: 15px; }
+
+  /* RANKINGS TABLE */
+  .rankings { width: 100%; border-collapse: collapse; margin: 2rem 0; font-size: 14px; }
+  .rankings th {
+    text-align: left; padding: 0.75rem 1rem;
+    font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted);
+    border-bottom: 2px solid var(--border);
+    background: var(--surface);
+  }
+  .rankings td { padding: 1rem; border-bottom: 1px solid var(--border); background: var(--surface); }
+  .rankings tr:last-child td { border-bottom: none; }
+  .rankings tr:hover td { background: var(--navy-dim); }
+  .model-name { font-weight: 600; color: var(--bright); }
+  .model-defect { color: var(--purple); font-size: 12px; font-weight: 500; }
+  .win-bar-wrap { width: 100px; }
+  .win-bar-bg { height: 5px; background: rgba(30,42,110,0.1); border-radius: 3px; overflow: hidden; }
+  .win-bar { height: 100%; background: var(--navy); border-radius: 3px; }
+  .win-bar.secondary { background: var(--purple); }
+  .win-num { font-family: 'DM Mono', monospace; font-size: 13px; color: var(--text); }
+
+  /* CTA */
+  .cta {
+    margin-top: 5rem; padding: 3rem;
+    background: var(--navy);
+    border-radius: 12px; text-align: center;
+  }
+  .cta p { color: rgba(255,255,255,0.7); font-size: 14px; margin-bottom: 1.5rem; }
+  .cta a {
+    display: inline-block;
+    background: var(--purple); color: #fff;
+    font-size: 13px; font-weight: 600; letter-spacing: 0.06em;
+    padding: 0.85rem 2rem; border-radius: 8px;
+    text-decoration: none; transition: opacity 0.2s;
+  }
+  .cta a:hover { opacity: 0.88; }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 2rem 3rem; text-align: center;
+    font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted);
+    background: var(--surface);
+  }
+
+  .divider { width: 3rem; height: 3px; background: var(--navy); margin: 2.5rem 0; border-radius: 2px; }
+
+  @media (max-width: 640px) {
+    nav { padding: 1rem 1.25rem; }
+    .nav-tagline, .nav-links { display: none; }
+    .hero { padding: 7rem 1.25rem 3rem; }
+    .stats-bar { grid-template-columns: repeat(2, 1fr); }
+    .content { padding: 2.5rem 1.25rem 4rem; }
+    .fingerprint { padding: 1.5rem 1.25rem; }
+    .cta { padding: 2rem 1.25rem; }
+    footer { padding: 1.5rem 1.25rem; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="#" class="nav-brand">
+    <div class="nav-shield">V</div>
+    <span class="nav-logo">VoiceArena<span>.com</span></span>
+    <span class="nav-tagline">The evals layer of Voice AI</span>
+  </a>
+  <div class="nav-links">
+    <a href="#" class="active">Leaderboards</a>
+    <a href="#">Arena</a>
+    <a href="#">Contact Us</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <span class="tag">TTS Research · VoiceArena Analysis</span>
+  <h1>Every TTS Model Has a Failure Fingerprint. VoiceArena's Vote Log Makes Them <em>Visible.</em></h1>
+  <div class="byline">
+    <span>By <strong style="color:var(--navy);">Prajwal Prakash Musale</strong></span>
+    <span class="byline-dot">·</span>
+    <span>An analysis of 47,000+ human pairwise evaluations</span>
+    <span class="byline-dot">·</span>
+    <span>Six languages</span>
+    <span class="byline-dot">·</span>
+    <span>June 2026</span>
+  </div>
+</section>
+
+<div class="stats-bar">
+  <div class="stat">
+    <div class="stat-num">47K+</div>
+    <div class="stat-label">Human votes</div>
+  </div>
+  <div class="stat">
+    <div class="stat-num">6</div>
+    <div class="stat-label">Languages</div>
+  </div>
+  <div class="stat">
+    <div class="stat-num">8</div>
+    <div class="stat-label">Models evaluated</div>
+  </div>
+  <div class="stat">
+    <div class="stat-num">35–48%</div>
+    <div class="stat-label">Avg. tie rate</div>
+  </div>
+</div>
+
+<main class="content">
+
+  <p class="lead">The leaderboard is not the interesting part anymore. What the rankings do not show is <em>why</em> every model loses — and that answer is different for each one. VoiceArena's defect tagging system makes those differences legible.</p>
+
+  <p>Across Arabic MSA, US English, Hindi, Japanese, Portuguese-Brazil, and Vietnamese, the top of the rankings is settled. Gemini 3.1 Flash TTS leads every language. ElevenLabs Eleven v3 holds second in most. The gap between those two and the rest is wide and consistent.</p>
+
+  <p>Each model has a failure fingerprint: a specific, repeatable pattern of what goes wrong, stable across languages and content categories. Those fingerprints map almost directly onto distinct engineering subsystems. For teams building these models, that is not a ranking to watch. It is a fault tree.</p>
+
+  <h2>What Makes This Benchmark Different</h2>
+
+  <p>VoiceArena uses pairwise blind evaluation. A rater listens to two audio clips from the same input sentence, generated by two different models and presented without labels, then picks the better one or declares a tie. When a rater votes, they can also tag a reason: mispronunciation (mild or severe), unnatural robotic voice, irregular pacing, noise or distortion, hallucination or extra content, missing word.</p>
+
+  <p>This design matters because it captures preference the way deployment decisions actually work — comparatively and not in isolation. Most automated TTS metrics evaluate a single output against a reference. A rater comparing two outputs in real time will notice things that a standalone MOS score misses: the pause that landed in the wrong place, the number read as a compound instead of digit-by-digit, the voice that was technically correct but felt like no one was home.</p>
+
+  <p>The defect tags convert each vote from a preference signal into a diagnostic signal. Aggregated at scale, they become a fingerprint. A model that loses primarily to the robotic voice tag has a different problem from a model that loses primarily to mispronunciation, and the fix for each points to a different layer of the stack.</p>
+
+  <div class="divider"></div>
+
+  <h2>The Fingerprints</h2>
+
+  <div class="fingerprint">
+    <span class="fingerprint-tag">Text Normalization Failure</span>
+    <div class="fingerprint-title">xAI Grok TTS — Numbers Are Its Achilles Heel</div>
+    <p style="margin-top:1rem;">xAI Grok TTS's failure mode is pronunciation, and a specific kind: it appears consistently across every language tested. In Arabic MSA, it records 477 mild and 392 severe mispronunciation tags — highest in the cohort. In Portuguese-Brazil, 224 severe mispronunciation reports.</p>
+    <p>The rater comments reveal a consistent pattern: xAI struggles specifically with numbers, codes, and formatted strings.</p>
+    <blockquote>
+      "The audio file has severe mispronunciation on the material number where 230 was pronounced as 322."
+      <cite>— Rater, Arabic MSA</cite>
+    </blockquote>
+    <blockquote>
+      "384000 and 615, wrongly pronounced."
+      <cite>— Rater, Hindi</cite>
+    </blockquote>
+    <p>This is not random phonetic failure. It is a text normalization problem. TTS systems must convert numerals, codes, and alphanumeric strings into speakable forms before the phoneme layer runs. When that pipeline is weak — particularly for non-English number conventions and mixed-script strings — the model produces plausible-sounding but wrong output.</p>
+  </div>
+
+  <div class="fingerprint">
+    <span class="fingerprint-tag">Prosody Failure</span>
+    <div class="fingerprint-title">Microsoft Azure &amp; OpenAI — Correct Words, Wrong Feel</div>
+    <p style="margin-top:1rem;">Azure and OpenAI fail differently from xAI. Their words are mostly right. The problem is everything between the words. In Portuguese-Brazil, Azure accumulates 481 unnatural robotic voice reports — highest in the cohort for that defect — while OpenAI records 418. In Hindi, robotic voice is the single most frequent defect across the entire dataset at 4,275 occurrences.</p>
+    <blockquote>
+      "The pronunciation of the words is very robotic, and there are strange pauses between the commas."
+      <cite>— Rater, Azure · Portuguese-Brazil</cite>
+    </blockquote>
+    <blockquote>
+      "The audio is clear but flat and monotone."
+      <cite>— Rater, OpenAI · English</cite>
+    </blockquote>
+    <p>Flatness and monotony are prosody failures, not phoneme failures. A model that produces correct phonemes but no variation in pitch, stress, or rhythm will sound mechanical regardless of its word accuracy. Both Azure and OpenAI show this gap across multiple languages, which means it is structural rather than language-specific.</p>
+  </div>
+
+  <div class="fingerprint">
+    <span class="fingerprint-tag">Duration Modeling Failure</span>
+    <div class="fingerprint-title">Cartesia Sonic-3 — The Pacing Problem</div>
+    <p style="margin-top:1rem;">Cartesia Sonic-3's fingerprint is irregular pacing, and it is the most precisely documented failure in the dataset. In Japanese, it affects nearly 38% of its samples — the highest pacing defect rate of any model in any language.</p>
+    <blockquote>
+      "Speaker was talking too fast. It made it hard to understand what was being said."
+      <cite>— Rater, English</cite>
+    </blockquote>
+    <blockquote>
+      "The pace changed so abruptly, and that was so unnatural."
+      <cite>— Rater, Japanese</cite>
+    </blockquote>
+    <p>The voting time data corroborates this. In Portuguese-Brazil, comparisons involving Cartesia take an average of 265.8 seconds for raters to decide — the longest of any model. Fast decisions suggest clear quality failures. Long decisions suggest the model is <em>almost</em> right. Cartesia sits in the almost-right-but-not-quite zone, and the irregular pacing is what gives it away.</p>
+  </div>
+
+  <div class="fingerprint">
+    <span class="fingerprint-tag">Vocoder / Rendering Failure</span>
+    <div class="fingerprint-title">ElevenLabs Eleven v3 — Strong but Not Clean</div>
+    <p style="margin-top:1rem;">ElevenLabs finishes second in every language: 61.8% in Arabic MSA, 63.0% in Portuguese-Brazil, 55.1% in English. But the defect log shows it is not without failure modes. In Portuguese-Brazil, it produces 169 noise or distortion reports — more than any other top-tier model in that language.</p>
+    <blockquote>
+      "'Coffee' is pronounced 'koh hee.' There was white noise. Although the sound quality is poor, B is better because it sounds more like a real person than A."
+      <cite>— Rater, Japanese</cite>
+    </blockquote>
+    <p>The rater chose ElevenLabs despite the noise artifact, because its prosody was still more human than the alternative. That is what a strong second-place position looks like in practice: winning close comparisons because the other problems are worse, while still carrying a defect of your own.</p>
+  </div>
+
+  <div class="fingerprint" style="border-top-color: var(--purple);">
+    <span class="fingerprint-tag">Frontrunner</span>
+    <div class="fingerprint-title">Gemini 3.1 Flash TTS — What Winning Looks Like</div>
+    <p style="margin-top:1rem;">Gemini's win rates — 77.2% in Arabic MSA, 70.39% in Hindi, 78.6% in Japanese, 71.6% in Portuguese-Brazil, 65.6% in English — are the most consistent in the dataset.</p>
+    <blockquote>
+      "Audio A has perfect pronunciation and a smooth rhythm that makes it sound very natural, like a native speaker."
+      <cite>— Rater, Portuguese-Brazil</cite>
+    </blockquote>
+    <blockquote>
+      "No issue. This one sounds completely natural."
+      <cite>— Rater, Japanese</cite>
+    </blockquote>
+    <p>The word <em>natural</em> appears repeatedly, across multiple raters, across multiple languages. That is not coincidence. It is what prosody done well sounds like from the outside. When it works, it is invisible. Gemini's primary defect in Arabic MSA is 194 mild mispronunciation instances — the lowest of any model in the dataset.</p>
+  </div>
+
+  <h2>Two Cross-Language Patterns</h2>
+
+  <div style="margin: 2.5rem 0;">
+    <div class="insight">
+      <div class="insight-num">01</div>
+      <div class="insight-body">
+        <h4>Robotic voice is the most universal unsolved problem</h4>
+        <p>It appears in the top defect list for every language analyzed: 4,275 instances in Hindi, 2,245 in Vietnamese, 691 in English. No model has fully resolved it. Even Gemini receives occasional comments about sounding "somewhat robotic" in Arabic. This is a frontier-level problem the entire field is working on.</p>
+      </div>
+    </div>
+    <div class="insight">
+      <div class="insight-num">02</div>
+      <div class="insight-body">
+        <h4>Vietnamese is the hardest evaluation environment</h4>
+        <p>Gemini's 50.6% win rate in Vietnamese is its lowest across all six languages, compared to 78.6% in Japanese. Vietnamese is a tonal language with six phonemically contrastive tones — a pitch error does not just sound wrong, it changes the meaning of the word. Every model is closer together in Vietnamese because the phonetic challenge is harder.</p>
+      </div>
+    </div>
+  </div>
+
+  <h2>Win Rates by Language</h2>
+
+  <table class="rankings">
+    <thead>
+      <tr>
+        <th>Language</th>
+        <th>Gemini Win Rate</th>
+        <th>ElevenLabs Win Rate</th>
+        <th>Top Failure Mode</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="model-name">Arabic MSA</td>
+        <td><div style="display:flex;align-items:center;gap:10px;"><div class="win-bar-wrap"><div class="win-bar-bg"><div class="win-bar" style="width:77.2%"></div></div></div><span class="win-num">77.2%</span></div></td>
+        <td><div style="display:flex;align-items:center;gap:10px;"><div class="win-bar-wrap"><div class="win-bar-bg"><div class="win-bar secondary" style="width:61.8%"></div></div></div><span class="win-num">61.8%</span></div></td>
+        <td><span class="model-defect">Mispronunciation (xAI)</span></td>
+      </tr>
+      <tr>
+        <td class="model-name">Hindi</td>
+        <td><div style="display:flex;align-items:center;gap:10px;"><div class="win-bar-wrap"><div class="win-bar-bg"><div class="win-bar" style="width:70.4%"></div></div></div><span class="win-num">70.4%</span></div></td>
+        <td><div style="display:flex;align-items:center;gap:10px;"><div class="win-bar-wrap"><div class="win-bar-bg"><div class="win-bar secondary" style="width:55%"></div></div></div><span class="win-num">~55%</span></div></td>
+        <td><span class="model-defect">Robotic voice (4,275 instances)</span></td>
+      </tr>
+      <tr>
+        <td class="model-name">Japanese</td>
+        <td><div style="display:flex;align-items:center;gap:10px;"><div class="win-bar-wrap"><div class="win-bar-bg"><div class="win-bar" style="width:78.6%"></div></div></div><span class="win-num">78.6%</span></div></td>
+        <td><div style="display:flex;align-items:center;gap:10px;"><div class="win-bar-wrap"><div class="win-bar-bg"><div class="win-bar secondary" style="width:60%"></div></div></div><span class="win-num">~60%</span></div></td>
+        <td><span class="model-defect">Irregular pacing (Cartesia 38%)</span></td>
+      </tr>
+      <tr>
+        <td class="model-name">Portuguese-BR</td>
+        <td><div style="display:flex;align-items:center;gap:10px;"><div class="win-bar-wrap"><div class="win-bar-bg"><div class="win-bar" style="width:71.6%"></div></div></div><span class="win-num">71.6%</span></div></td>
+        <td><div style="display:flex;align-items:center;gap:10px;"><div class="win-bar-wrap"><div class="win-bar-bg"><div class="win-bar secondary" style="width:63%"></div></div></div><span class="win-num">63.0%</span></div></td>
+        <td><span class="model-defect">Robotic voice (Azure 481)</span></td>
+      </tr>
+      <tr>
+        <td class="model-name">US English</td>
+        <td><div style="display:flex;align-items:center;gap:10px;"><div class="win-bar-wrap"><div class="win-bar-bg"><div class="win-bar" style="width:65.6%"></div></div></div><span class="win-num">65.6%</span></div></td>
+        <td><div style="display:flex;align-items:center;gap:10px;"><div class="win-bar-wrap"><div class="win-bar-bg"><div class="win-bar secondary" style="width:55.1%"></div></div></div><span class="win-num">55.1%</span></div></td>
+        <td><span class="model-defect">Monotone / flat prosody</span></td>
+      </tr>
+      <tr>
+        <td class="model-name">Vietnamese</td>
+        <td><div style="display:flex;align-items:center;gap:10px;"><div class="win-bar-wrap"><div class="win-bar-bg"><div class="win-bar" style="width:50.6%"></div></div></div><span class="win-num">50.6%</span></div></td>
+        <td><div style="display:flex;align-items:center;gap:10px;"><div class="win-bar-wrap"><div class="win-bar-bg"><div class="win-bar secondary" style="width:43.6%"></div></div></div><span class="win-num">43.6%</span></div></td>
+        <td><span class="model-defect">Tonal pitch errors (all models)</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>What Builders Should Do With This</h2>
+
+  <p>Each fingerprint maps to a specific layer of the TTS stack.</p>
+
+  <h3>xAI — Text normalization pipeline</h3>
+  <p>Better numeral expansion for each target language, stronger handling of mixed-script codes and identifiers, and possibly a dedicated normalization model for structured strings. This is one of the more actionable problems in the dataset because it has a clear scope.</p>
+
+  <h3>Azure &amp; OpenAI — Prosody modeling</h3>
+  <p>Fixes here typically require more diverse expressive speech in training data, better conditioning on discourse-level context rather than sentence-level input, and possibly explicit prosody modeling that operates above the phoneme layer. This is the hardest problem in the dataset, and also the most universal.</p>
+
+  <h3>Cartesia — Duration modeling &amp; phrase-boundary awareness</h3>
+  <p>A duration model that operates at the word or phoneme level without awareness of larger syntactic structure will produce outputs that sound locally correct but rhythmically wrong across a sentence. The fix may involve sequence-level duration control or explicit phrase structure conditioning.</p>
+
+  <h3>ElevenLabs — Vocoder &amp; audio rendering</h3>
+  <p>The noise artifacts point to the vocoder and audio rendering layer, not the core generation model. The linguistic quality is strong enough that improving audio rendering alone could meaningfully reduce the defect rate in close comparisons.</p>
+
+  <div class="divider"></div>
+
+  <p>The high tie rate across all languages also points to an opportunity. As the frontier becomes more crowded, the models that pull ahead will do so by eliminating specific, repeatable failures in close comparisons — not by achieving some broad qualitative jump. The defect log is a map of those failures. For each model, the question is not "how do we make this better in general" but "which defect tag is costing us the most comparisons, and which subsystem does it trace back to."</p>
+
+  <p style="color: var(--muted); font-size: 14px; margin-top: 3rem; padding-top: 2rem; border-top: 1px solid var(--border);">Analysis based on 47,000+ approved human votes across Arabic MSA (9,399 records), US English (6,193), Hindi (9,363), Japanese, Portuguese-Brazil (7,695), and Vietnamese (2,962 parsed records). Models evaluated include Google DeepMind Gemini 3.1 Flash TTS, ElevenLabs Eleven v3, Microsoft Azure Dragon HD Omni, OpenAI gpt-4o-mini-tts, xAI Grok TTS, Cartesia Sonic-3, MiniMax Speech 2.8 HD, and others. All rater comments are verbatim from the VoiceArena vote log.</p>
+
+  <div class="cta">
+    <p>Explore the live leaderboard and methodology</p>
+    <a href="https://voicearena.com">Explore VoiceArena Leaderboard ↗</a>
+  </div>
+
+</main>
+
+<footer>
+  © 2026 VoiceArena · The evals layer of Voice AI
+</footer>
+
+</body>
+</html>
